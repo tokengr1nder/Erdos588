@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.Combinatorics.Enumerative.DoubleCounting
 public import Mathlib.Tactic.Ring
@@ -16,6 +15,14 @@ count through the set of popular differences of pairs of edge labels. All
 thresholds are expressed by multiplication, so there are no rounding or
 small-cardinality exceptions.
 -/
+
+open Finset in
+/-- Average fiber without floors or divisions. -/
+theorem E101.heavy_fiber {α β : Type*} [DecidableEq β] (S : Finset α) (T : Finset β) (hT : T.Nonempty) (f : α → β)
+    (maps : ∀ a ∈ S, f a ∈ T) : ∃ b ∈ T, S.card ≤ T.card*(S.filter (f · = b)).card := by
+  obtain ⟨b,hb,hm⟩ := T.exists_max_image (fun x => (S.filter (f · = x)).card) hT
+  refine ⟨b,hb,?_⟩
+  rw [mul_comm]; exact card_le_mul_card_image_of_maps_to maps _ hm
 
 namespace Erdos101Research
 
@@ -123,20 +130,14 @@ private theorem prune_rows (X : Finset α) (good : α → α → Prop)
         exact (lt_of_not_ge (mem_filter.mp ha).2).le
       _ ≤ 2 * (∑ a ∈ X, 4 * (row a).card) :=
         Nat.mul_le_mul_left _ (sum_le_sum_of_subset (filter_subset ..))
-      _ = 8 * ((X ×ˢ X).filter (fun p => ¬good p.1 p.2)).card := by
-        rw [hsum, ← mul_sum, ← mul_assoc]; rfl
+      _ = 8 * ((X ×ˢ X).filter (fun p => ¬good p.1 p.2)).card := by rw [hsum, ← mul_sum, ← mul_assoc]; rfl
       _ ≤ _ := hfew
   refine ⟨U, filter_subset .., by omega, ?_⟩
   intro a ha a' ha'
   have ha₁ : 4 * (row a).card ≤ X.card := (mem_filter.mp ha).2
   have ha₂ : 4 * (row a').card ≤ X.card := (mem_filter.mp ha').2
   let p (x : α) := good a x ∧ good a' x
-  have hsub : X.filter (fun x => ¬p x) ⊆ row a ∪ row a' := by
-    intro x hx
-    obtain ⟨hx, hnp⟩ := mem_filter.mp hx
-    by_cases hax : good a x
-    · exact mem_union_right _ (mem_filter.mpr ⟨hx, fun ha'x => hnp ⟨hax, ha'x⟩⟩)
-    · exact mem_union_left _ (mem_filter.mpr ⟨hx, hax⟩)
+  have hsub : X.filter (fun x => ¬p x) ⊆ row a ∪ row a' := by grind
   have hnot := (card_le_card hsub).trans (card_union_le (row a) (row a'))
   have hpart := X.card_filter_add_card_filter_not p
   change X.card ≤ 2 * (X.filter p).card
@@ -149,8 +150,7 @@ section DifferenceCounts
 variable {G : Type*} [AddGroup G] [DecidableEq G]
 
 /-- The ordered representations of `d` as a difference of two elements of `S`. -/
-private def diffReps (S : Finset G) (d : G) : Finset (G × G) :=
-  (S ×ˢ S).filter (fun p => p.1 - p.2 = d)
+private def diffReps (S : Finset G) (d : G) : Finset (G × G) := (S ×ˢ S).filter (fun p => p.1 - p.2 = d)
 
 /-- Popular differences are few, since their representation fibers are disjoint. -/
 private theorem count_popular (D S : Finset G) {n t : ℕ}
@@ -188,8 +188,7 @@ theorem dense_graph_bsg_explicit (k : ℕ) (hk : 1 ≤ k) (A B C : Finset G) (n 
   have hP : P.card ≤ codegreeScale k * n := by
     apply Nat.le_of_mul_le_mul_right (c := n) _ hn
     calc
-      _ ≤ codegreeScale k * (C.card * C.card) :=
-        count_popular P C (fun _ hd => (mem_filter.mp hd).2)
+      _ ≤ codegreeScale k * (C.card * C.card) := count_popular P C (fun _ hd => (mem_filter.mp hd).2)
       _ ≤ codegreeScale k * (n * n) := Nat.mul_le_mul_left _ (Nat.mul_le_mul hC hC)
       _ = _ := (Nat.mul_assoc ..).symm
   -- Each common neighbor b represents a − x by the two labels (a+b,x+b).
@@ -199,10 +198,8 @@ theorem dense_graph_bsg_explicit (k : ℕ) (hk : 1 ≤ k) (A B C : Finset G) (n 
       lt_of_not_ge (fun h' => h (mem_filter.mpr ⟨sub_mem_sub ha hx, h'⟩))
     exact (Nat.mul_le_mul_left _ (common_le_reps B C (a + ·) (x + ·)
       (add_right_injective a) (add_sub_add_right_eq_sub a x))).trans hlt.le
-  obtain ⟨X, hXA, hsize, hfew⟩ :=
-    dense_neighborhood A B (fun a b => a + b ∈ C) good hk hn hA hB he hbad
-  obtain ⟨U, hUX, hhalf, hcommon⟩ :=
-    prune_rows X good (Nat.pos_of_mul_pos_left (hn.trans_le hsize)) hfew
+  obtain ⟨X, hXA, hsize, hfew⟩ := dense_neighborhood A B (fun a b => a + b ∈ C) good hk hn hA hB he hbad
+  obtain ⟨U, hUX, hhalf, hcommon⟩ := prune_rows X good (Nat.pos_of_mul_pos_left (hn.trans_le hsize)) hfew
   have half_bound {m : ℕ} (hm : X.card ≤ 2 * m) : n ≤ (4 * k) * m := calc
     _ ≤ (2 * k) * X.card := hsize
     _ ≤ (2 * k) * (2 * m) := Nat.mul_le_mul_left _ hm
@@ -226,13 +223,5 @@ theorem dense_graph_bsg_explicit (k : ℕ) (hk : 1 ≤ k) (A B C : Finset G) (n 
     _ = _ := by unfold codegreeScale; ring
 
 end DifferenceCounts
-
-/-- Uniform Balog–Szemerédi–Gowers lemma for a dense restricted-sum graph in an
-additive commutative group. The witnesses depend only on the density parameter `k`. -/
-theorem dense_graph_bsg {G : Type*} [AddCommGroup G] [DecidableEq G] (k : ℕ) (hk : 1 ≤ k) :
-    ∃ K L : ℕ, ∀ (A B C : Finset G) (n : ℕ), 0 < n → A.card ≤ n → B.card ≤ n → C.card ≤ n →
-      n * n ≤ k * ((A ×ˢ B).filter (fun w => w.1 + w.2 ∈ C)).card →
-      ∃ A' ⊆ A, n ≤ L * A'.card ∧ (A' - A').card ≤ K * A'.card :=
-  ⟨16384 * k ^ 6, 4 * k, dense_graph_bsg_explicit k hk⟩
 
 end Erdos101Research

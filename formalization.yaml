@@ -8,9 +8,8 @@ project:
     Euclidean plane with no k + 1 collinear, the maximum number of lines
     containing exactly k points is o(n²). The Lean proof adapts the four-point
     argument of Epoch Research for Erdős 101 to a fixed arbitrary bound on
-    concurrency. It also proves that the extremal function in the Euclidean
-    statement of Formal Conjectures equals the product-plane extremal
-    function used in the proof, for all natural numbers k and n.
+    concurrency. It works directly with the Euclidean extremal function
+    in the statement of Formal Conjectures.
   authors:
     - Tokengrinder
   responsible_maintainers:
@@ -25,8 +24,8 @@ sources:
     note: >-
       The question asks for a little-o bound on the number of lines with
       at least k points when k + 1 collinear points are forbidden. We prove
-      the affirmative statement with exactly k points and verify the
-      equivalence of the two counts.
+      the affirmative statement with exactly k points because the cap
+      rules out lines with more than k points.
   - title: "Erdős Problems, problem 101"
     id: "https://www.erdosproblems.com/101"
     type: other
@@ -97,8 +96,8 @@ automation:
       framework: OpenAI Codex
       tool_setup: >-
         AI agents found the generalization, adapted the upstream Lean
-        development, proved the coordinate transport, checked the statement
-        against its source, ran Lean and prepared the repository.
+        development, checked the statement against its source, shortened
+        the proof, ran Lean and prepared the repository.
       prompting_notes: >-
         The human maintainer set the problem, requested the exact official
         statement, required a kernel-checked proof using only standard
@@ -118,9 +117,8 @@ fidelity:
     The theorem has the signature of Erdos588.erdos_588 in Formal
     Conjectures at e028240a61822d970c933f4656f51da025cf200b. We omit
     catalogue attributes and unrelated definitions and use a newer Lean
-    and Mathlib for the registry. The proof internally uses finite sets
-    of ordered pairs. Erdos588.numLinesWithPointsMax_eq_f identifies
-    the extremal functions for every k and n.
+    and Mathlib for the registry. The wire construction uses the original
+    Euclidean definitions directly.
 
 review:
   status: agent-reviewed

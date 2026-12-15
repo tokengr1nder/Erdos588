@@ -1,8 +1,8 @@
 module
 
-public import Submission.E101.Sweep.Phase
+public import Submission.E101.Sweep.Core
 
-@[expose] public section
+@[expose] public noncomputable section
 
 /-! # Cropping a tape by rank bands and boundary-hit epochs
 
@@ -17,7 +17,47 @@ namespace E101.Sweep
 
 open Finset
 open scoped Classical
-noncomputable section
+
+private theorem bad_phases_le (k l d : ℕ) (hd : d < k) :
+    ((range k).filter (fun s => (l+s)/k ≠ (l+d+s)/k)).card ≤ d := by
+  have h0 : 0 < k := by omega
+  calc
+    _ ≤ (Ico (k-d) k).card := by
+      apply card_le_card_of_injOn (fun s => (l+s)%k)
+      · intro s hs
+        obtain ⟨_,hne⟩ := mem_filter.mp hs
+        refine mem_Ico.mpr ⟨?_, Nat.mod_lt _ h0⟩
+        have heq : l+d+s = (l+s)+d := by omega
+        rw [heq, Nat.add_div (a := l+s) (b := d) h0, Nat.div_eq_of_lt hd, Nat.mod_eq_of_lt hd] at hne
+        change k-d ≤ (l+s)%k
+        split at hne <;> omega
+      · intro s hs u hu he
+        exact (Nat.ModEq.add_left_cancel' l he).eq_of_lt_of_lt
+          (mem_range.mp (mem_filter.mp hs).1) (mem_range.mp (mem_filter.mp hu).1)
+    _ = d := by rw [Nat.card_Ico]; omega
+
+theorem phase_exists {X : Type*} [Fintype X] (D : Tape X) (k : ℕ) (hk : ambientCap ≤ k) :
+    ∃ s < k, k * D.mass (D.boundarySteps k s) ≤ (Fintype.card X)^2 := by
+  have hk4 := ambientCap_four.trans hk
+  have hsum : ∑ s ∈ range k, D.mass (D.boundarySteps k s) ≤ (Fintype.card X)^2 := calc
+    _ = ∑ t ∈ range D.len, ((range k).filter fun s =>
+        (D.left t+s)/k ≠ (D.left t+((D.block t).card - 1)+s)/k).card * (D.block t).card := by
+          simp only [Tape.mass, Tape.boundarySteps, card_filter, sum_filter, sum_mul,
+            ite_mul, one_mul, zero_mul]
+          rw [sum_comm]
+    _ ≤ ∑ t ∈ range D.len, (D.block t).offDiag.card := by
+      refine sum_le_sum fun t ht => ?_
+      have hm := (D.block_le t (mem_range.mp ht)).trans hk
+      have hd : (D.block t).card - 1 < k := by omega
+      exact (Nat.mul_le_mul_right (D.block t).card (bad_phases_le k (D.left t) _ hd)).trans_eq
+        (by rw [Nat.mul_comm, Nat.mul_sub_one, offDiag_card])
+    _ ≤ _ := D.pairs_le
+  by_contra! h
+  have hn : (range k).Nonempty := ⟨0, mem_range.mpr (by omega)⟩
+  have hlt := sum_lt_sum_of_nonempty hn (f := fun _ => (Fintype.card X)^2)
+    (g := fun s => k * D.mass (D.boundarySteps k s)) fun s hs => h s (mem_range.mp hs)
+  simp only [sum_const, card_range, smul_eq_mul, ← mul_sum] at hlt
+  exact hlt.not_ge (Nat.mul_le_mul_left k hsum)
 
 variable {X : Type*} [Fintype X]
 
@@ -38,8 +78,7 @@ private abbrev lowBand (D : Tape X) (k s t : ℕ) := (D.left t + s) / k
 private abbrev highBand (D : Tape X) (k s t : ℕ) := (D.left t + ((D.block t).card - 1) + s) / k
 private abbrev markBand (D : Tape X) (k s t : ℕ) (x : X) := (D.rank t x + s) / k
 
-private def marks (D : Tape X) (k s b t : ℕ) : Finset X :=
-  univ.filter fun x => markBand D k s t x = b
+private def marks (D : Tape X) (k s b t : ℕ) : Finset X := univ.filter fun x => markBand D k s t x = b
 
 private def hits (D : Tape X) (k s b : ℕ) : Finset ℕ :=
   (D.boundarySteps k s).filter fun t => lowBand D k s t = b ∨ highBand D k s t = b
@@ -85,8 +124,7 @@ private theorem epoch_mono (D : Tape X) (H : Finset ℕ) (k : ℕ) : Monotone (e
   apply Nat.div_le_div_right
   exact sum_le_sum_of_subset (monotone_filter_right H fun _ _ h => lt_of_lt_of_le h hij)
 
-private def epochHits (D : Tape X) (H : Finset ℕ) (k e : ℕ) :=
-  H.filter fun t => epoch D H k t = e
+private def epochHits (D : Tape X) (H : Finset ℕ) (k e : ℕ) := H.filter fun t => epoch D H k t = e
 
 /-- The last hit can overshoot an epoch's mass budget by at most one block. -/
 private theorem epoch_mass_le (D : Tape X) (H : Finset ℕ) (hH : H ⊆ range D.len)
@@ -187,8 +225,7 @@ private theorem epoch_cover (D : Tape X) {k s b e : ℕ} (hk : ambientCap ≤ k)
   · have hh : t ∈ hits D k s b := mem_hits.mpr ⟨hlen, safe, Or.inl hlow⟩
     exact fun x hx => mem_union_right _ (mem_biUnion.mpr ⟨t, mem_filter.mpr ⟨hh, he⟩, hx⟩)
 
-private def bandEvents (D : Tape X) (A : Finset ℕ) (k s b : ℕ) :=
-  A.filter fun t => lowBand D k s t = b
+private def bandEvents (D : Tape X) (A : Finset ℕ) (k s b : ℕ) := A.filter fun t => lowBand D k s t = b
 
 private theorem band_count (D : Tape X) (A : Finset ℕ) (hA : A ⊆ D.rich) {k s F : ℕ} (hk : ambientCap ≤ k)
     (hlocal : ∀ U : Finset X, U.card ≤ 5*k → (A.filter (fun i => D.block i ⊆ U)).card ≤ F)
@@ -225,9 +262,7 @@ private theorem sum_hits (D : Tape X) (k s : ℕ) (B : Finset ℕ) :
   rw [← sum_filter, sum_const, smul_eq_mul]
   apply Nat.mul_le_mul_right
   have sub : (B.filter fun b => lowBand D k s t = b ∨ highBand D k s t = b) ⊆
-      {lowBand D k s t, highBand D k s t} := by
-    intro b hb
-    rcases (mem_filter.mp hb).2 with h | h <;> simp [← h]
+      {lowBand D k s t, highBand D k s t} := by grind
   exact (card_le_card sub).trans ((card_insert_le ..).trans (by simp))
 
 /-- Count only `A` in the band/epoch fibers. The boundary-hit budget is still
@@ -293,5 +328,4 @@ theorem exists_crop (D : Tape X) (A : Finset ℕ) (hA : A ⊆ D.rich) {k : ℕ}
   exact ⟨U, (mem_filter.mp hU).2, crop_count D A hA k s hk hkn hs hphase _
     (fun V hV => best V (mem_filter.mpr ⟨mem_univ _, hV⟩))⟩
 
-end
 end E101.Sweep

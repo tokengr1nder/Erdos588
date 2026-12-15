@@ -1,14 +1,13 @@
 module
 
-public import Submission.E101.Sweep.Events
+public import Submission.E101.Sweep.Core
 
-@[expose] public section
+@[expose] public noncomputable section
 
 /-! A lexicographic sweep of the distinct vertices of the dual trajectories. -/
 namespace E101.Sweep
 open Finset
 open scoped Classical
-noncomputable section
 
 variable {X : Type*}
 
@@ -52,9 +51,7 @@ private theorem levelKey_test (a b : X → ℝ) (t : ℝ) (passed : ℝ → Prop
       exact mul_pos (sub_pos.mpr hxy) (sub_pos.mpr h)
     exact iff_of_true (Or.inl hh) (Or.inl h)
   · subst t
-    have h0 : height a b w.1 y = height a b w.1 x := by
-      apply sub_eq_zero.mp
-      simpa only [sub_self, mul_zero] using hd
+    have h0 : height a b w.1 y = height a b w.1 x := ((vertex_eq_iff a b hxy.ne w).mp rfl).2
     have hx : height a b w.1 x = w.2 := rfl
     by_cases hp : passed w.2
     · simp [h0, hx, hp, hxy]
@@ -151,8 +148,7 @@ variable [Fintype X] {α : Type*} [LinearOrder α]
 private def preds (key : X → α) (x : X) : Finset X := univ.filter fun y => key y < key x
 private abbrev keyRank (key : X → α) (x : X) := (preds key x).card
 
-private theorem mem_preds {key : X → α} {x y : X} : y ∈ preds key x ↔ key y < key x := by
-  simp [preds]
+private theorem mem_preds {key : X → α} {x y : X} : y ∈ preds key x ↔ key y < key x := by simp [preds]
 
 private theorem rank_congr {f g : X → α} {x : X} (h : ∀ y, f y < f x ↔ g y < g x) :
     keyRank f x = keyRank g x := by
@@ -182,8 +178,7 @@ end Ranks
 
 variable [Fintype X]
 
-private def below (a b : X → ℝ) (v : ℝ × ℝ) : Finset X :=
-  univ.filter fun x => height a b v.1 x < v.2
+private def below (a b : X → ℝ) (v : ℝ × ℝ) : Finset X := univ.filter fun x => height a b v.1 x < v.2
 
 private theorem mem_below {a b : X → ℝ} {v : ℝ × ℝ} {x : X} :
     x ∈ below a b v ↔ height a b v.1 x < v.2 := by simp [below]
@@ -232,12 +227,7 @@ private theorem hit_pair_vertex (a b : X → ℝ) (ha : Function.Injective a)
     {v : ℝ × ℝ} {p : X × X} (hp : p ∈ (hit a b v).offDiag) :
     vertex a b p.1 p.2 = v := by
   obtain ⟨hx, hy, hxy⟩ := mem_offDiag.mp hp
-  have h₁ := (mem_filter.mp hx).2
-  have h₂ := (mem_filter.mp hy).2
-  have ht : (b p.2 - b p.1) / (a p.1 - a p.2) = v.1 := by
-    apply (div_eq_iff (sub_ne_zero.mpr (ha.ne hxy))).mpr
-    linear_combination h₂ - h₁
-  simp only [vertex, ht, h₁]
+  exact (vertex_eq_iff a b (ha.ne hxy) v).mpr ⟨(mem_filter.mp hx).2, (mem_filter.mp hy).2⟩
 
 private theorem pair_budget (a b : X → ℝ) (ha : Function.Injective a)
     (e : Fin (vertices a b).card ≃ ↥(vertices a b)) :
@@ -269,8 +259,7 @@ theorem real_sweep (a b : X → ℝ) (ha : Function.Injective a)
     apply cap
     rw [show v k = (e ⟨k, hk⟩).1 from eventAt_eq e hk]
     exact (e ⟨k, hk⟩).2
-  have pre {k : ℕ} (hk : k < (vertices a b).card) : stepKey e a b k = preKey a b (v k) :=
-    ite_eq_left hk
+  have pre {k : ℕ} (hk : k < (vertices a b).card) : stepKey e a b k = preKey a b (v k) := ite_eq_left hk
   have post {k : ℕ} (hk : k < (vertices a b).card) (x : X) :
       keyRank (stepKey e a b (k+1)) x = keyRank (postKey a b (v k)) x :=
     rank_congr fun y => next_compare a b ha e he hk y x
@@ -301,5 +290,4 @@ theorem real_sweep (a b : X → ℝ) (ha : Function.Injective a)
   change hit a b (eventAt e i.val) = hit a b (e i).val
   rw [eventAt_eq e i.isLt]
 
-end
 end E101.Sweep

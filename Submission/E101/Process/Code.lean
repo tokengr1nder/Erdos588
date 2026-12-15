@@ -1,9 +1,6 @@
 module
 
 public import Mathlib.Tactic
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Data.Finset.Sort
 public import Mathlib.Combinatorics.Enumerative.DoubleCounting
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -30,6 +27,10 @@ abbrev Tile := Bool × (UnitSeg × UnitSeg) × (Role → SpeedSeg)
 
 /-- Arrays at integer lab cells, and equality of the wire names read at two flags. -/
 abbrev Code := (Cell → Tile) × ((Flag × Flag) → Bool)
+
+instance Code.instBorelSpace : BorelSpace Code := by
+  let : BorelSpace (Cell → Tile) := inferInstance
+  exact Prod.borelSpace
 
 namespace Code
 variable (x : Code)
@@ -67,8 +68,7 @@ theorem continuous_shift (g : Cell) : Continuous (shift g) := by
     (shift g x).same i j = x.same (moveFlag g i) (moveFlag g j) := rfl
 
 @[simp] theorem shift_pos (g p : Cell) : (shift g x).pos p =
-    x.pos (g+p) - ((g.1:ℝ),(g.2:ℝ)) := by
-  apply Prod.ext <;> simp [pos, loc, shift] <;> ring
+    x.pos (g+p) - ((g.1:ℝ),(g.2:ℝ)) := by apply Prod.ext <;> simp [pos, loc, shift] <;> ring
 
 @[simp] theorem shift_off (g : Cell) (i : Flag) : (shift g x).off i =
     x.off (moveFlag g i) + x.vel (moveFlag g i) * (g.1:ℝ) - (g.2:ℝ) := by

@@ -1,7 +1,6 @@
 module
 
-public import Submission.E101.Process.Record
-public import Submission.E101.Stationary.KeepBasic
+public import Submission.E101.Stationary.Keep
 
 @[expose] public section
 
@@ -25,7 +24,6 @@ def mask (x : Code) (b : Keep.Bits) : Code :=
     (mask x b).live p = (b p && x.live p) := rfl
 @[simp] theorem mask_pos (x : Code) (b : Keep.Bits) (p : Cell) : (mask x b).pos p = x.pos p := rfl
 @[simp] theorem mask_vel (x : Code) (b : Keep.Bits) (i : Flag) : (mask x b).vel i = x.vel i := rfl
-@[simp] theorem mask_off (x : Code) (b : Keep.Bits) (i : Flag) : (mask x b).off i = x.off i := rfl
 @[simp] theorem mask_same (x : Code) (b : Keep.Bits) (i j : Flag) :
     (mask x b).same i j = (b i.1 && b j.1 && x.same i j) := rfl
 @[simp] theorem mask_shift (x : Code) (b : Keep.Bits) (g : Cell) :

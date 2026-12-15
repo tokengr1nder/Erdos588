@@ -1,18 +1,11 @@
 module
 
-public import Mathlib.Tactic
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Data.Finset.Sort
+public import Submission.E101.Geometry.Intersection
 public import Mathlib.Combinatorics.Enumerative.DoubleCounting
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Algebra.Order.Chebyshev
-public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
-public import Mathlib.Data.Nat.Choose.Bounds
 public import Submission.E101.Cap
 
-@[expose] public section
+@[expose] public noncomputable section
 
 /-! A finite allowable-sequence interface. Ranks are zero-based. A single step
 modifies only its event block, and its old and new places are confined to the
@@ -46,4 +39,28 @@ def mass (D : Tape X) (H : Finset ℕ) := ∑ t ∈ H, (D.block t).card
 def boundarySteps (D : Tape X) (k s : ℕ) :=
   (range D.len).filter fun t => (D.left t+s)/k ≠ (D.left t+((D.block t).card - 1)+s)/k
 end Tape
+
+variable {X : Type*}
+/-- The intersection of two dual trajectories (on distinct-slope inputs). -/
+def vertex (a b : X → ℝ) (x y : X) : ℝ × ℝ :=
+  let t := (b y - b x) / (a x - a y)
+  (t, a x * t + b x)
+
+/-- The crossing is exactly the common point of wires with distinct slopes. -/
+theorem vertex_eq_iff (a b : X → ℝ) {x y : X} (hne : a x ≠ a y) (p : ℝ × ℝ) :
+    vertex a b x y = p ↔ a x * p.1 + b x = p.2 ∧ a y * p.1 + b y = p.2 := by
+  simpa only [Stationary.crossPoint, vertex, add_comm (b x), add_comm (b y)] using
+    Stationary.crossPoint_iff hne (b x) (b y) p
+
+variable [Fintype X]
+
+def vertices (a b : X → ℝ) : Finset (ℝ × ℝ) :=
+  ((univ : Finset X).offDiag).image fun p => vertex a b p.1 p.2
+
+def hit (a b : X → ℝ) (v : ℝ × ℝ) : Finset X := univ.filter fun x => a x * v.1 + b x = v.2
+
+theorem vertex_mem (a b : X → ℝ) {x y : X} (hxy : x ≠ y) :
+    vertex a b x y ∈ vertices a b :=
+  mem_image.mpr ⟨(x, y), mem_offDiag.mpr ⟨mem_univ _, mem_univ _, hxy⟩, rfl⟩
+
 end E101.Sweep

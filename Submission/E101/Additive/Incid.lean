@@ -1,33 +1,110 @@
 module
 
-public import Submission.E101.Additive.IncidStrip
+public import Mathlib.Algebra.Order.Chebyshev
+public import Mathlib.Tactic
 public import Mathlib.Algebra.Order.Field.Subfield
-public import Mathlib.Data.Finset.Sort
+public import Mathlib.Algebra.Module.Submodule.Union
 
-@[expose] public section
+@[expose] public noncomputable section
 
-/-! # Few offsets in many directions
+/-! # Inversions in one strip
 
-The primal point `p` gives a dual line whose height at `d` is `p.2 - d*p.1`.
-Sort the tested directions `d` as abscissae. In each consecutive strip the
-lines have distinct pairs of endpoint heights. A pair in strictly reversed
-height order can occur in only one strip. Summing `strip_bound` gives the
-linear projection bound, without a general planar graph or incidence theorem.
-All geometry works over an arbitrary linearly ordered field.
-
-* `projection_dichotomy`: `m ≤ 72*h` or `m*s ≤ 288*h^2` for `s ≥ 2`.
-* `projection_bound_scaled`: the explicit linear bound for real density constants.
-* `projection_bound`: the corresponding natural-number budget for finite tables.
-* `projection_bound_real`: uniform constants and an integer crop threshold.
-
-For nonplanar vector tables, `E101.Additive.IncidChart` gives a faithful
-linear chart and a version taking quotient image sizes directly.
+A dual line is encoded by its two height ranks on the sides of the strip.
+The rank pairs are distinct. Group them into diagonal bands of width `w`.
+Two rank pairs in the same band either invert or are within `w` of each
+other in **both** coordinates. Cauchy–Schwarz counts pairs in the bands;
+the close non-inversions cost at most `(2*w)^2` per line.
 -/
 
-noncomputable section
+namespace E101.Incid
 open Finset Function
 open scoped Classical
-namespace E101.Incid
+
+/-- Strict reversals between two orders with ties. Count ordered pairs;
+coincidences at either endpoint are not reversals. -/
+def inversions {α β : Type*} [Fintype α] [LT β] (l r : α → β) : Finset (α × α) :=
+  univ.filter fun z => (l z.1 < l z.2 ∧ r z.2 < r z.1) ∨ (l z.2 < l z.1 ∧ r z.1 < r z.2)
+
+@[simp] theorem mem_inversions {α β : Type*} [Fintype α] [LT β] {l r : α → β} {z : α × α} :
+    z ∈ inversions l r ↔ (l z.1 < l z.2 ∧ r z.2 < r z.1) ∨ (l z.2 < l z.1 ∧ r z.1 < r z.2) := by
+  simp [inversions]
+
+private theorem collisions {α β : Type*} [Fintype α] [Fintype β] (f : α → β) :
+    (Fintype.card α)^2 ≤ Fintype.card β * (univ.filter (fun z : α × α => f z.1 = f z.2)).card := by
+  let F (b : β) := univ.filter (fun x : α => f x = b)
+  let E := univ.filter (fun z : α × α => f z.1 = f z.2)
+  have mass : ∑ b, (F b).card = Fintype.card α := by
+    simpa only [card_univ] using
+      (card_eq_sum_card_fiberwise (s := univ) (t := univ) (f := f) (fun _ _ => mem_univ _)).symm
+  have fiber (b : β) : E.filter (fun z => f z.1 = b) = F b ×ˢ F b := by ext ⟨x,y⟩; simp [E,F]; grind
+  have energy : E.card = ∑ b, (F b).card^2 := by
+    rw [card_eq_sum_card_fiberwise (s := E) (t := univ) (f := fun z => f z.1) (fun _ _ => mem_univ _)]
+    simp_rw [fiber, card_product, sq]
+  simpa only [mass, ← energy, card_univ, Nat.cast_id] using
+    (sq_sum_le_card_mul_sum_sq (s := univ) (f := fun b => (F b).card))
+
+private def Near (w x y : ℕ) := x < y + w ∧ y < x + w
+
+private theorem near_bound {α : Type*} [Fintype α] (l r : α → ℕ)
+    (inj : Injective fun p => (l p, r p)) (w : ℕ) :
+    (univ.filter (fun z : α × α => Near w (l z.1) (l z.2) ∧ Near w (r z.1) (r z.2))).card ≤
+      Fintype.card α * (2*w)^2 := by
+  let N := univ.filter (fun z : α × α => Near w (l z.1) (l z.2) ∧ Near w (r z.1) (r z.2))
+  let code (z : α × α) := (z.1, l z.2 + w - l z.1, r z.2 + w - r z.1)
+  have mem {p q : α} (h : (p,q) ∈ N) :
+      (l p < l q+w ∧ l q < l p+w) ∧ (r p < r q+w ∧ r q < r p+w) := (mem_filter.mp h).2
+  have bound : N.card ≤ ((univ : Finset α) ×ˢ (range (2*w) ×ˢ range (2*w))).card := by
+    apply card_le_card_of_injOn code
+    · rintro ⟨p,q⟩ h
+      obtain ⟨⟨_,hq⟩,⟨_,hq'⟩⟩ := mem h
+      exact mk_mem_product (mem_univ _) (mk_mem_product (mem_range.mpr (by dsimp [code]; omega))
+        (mem_range.mpr (by dsimp [code]; omega)))
+    · rintro ⟨p,q⟩ h ⟨a,b⟩ h' eq
+      change (p, l q + w - l p, r q + w - r p) = (a, l b + w - l a, r b + w - r a) at eq
+      obtain ⟨rfl,el,er⟩ := Prod.mk.inj eq |>.imp_right Prod.mk.inj
+      obtain ⟨⟨hl,_⟩,⟨hr,_⟩⟩ := mem h
+      obtain ⟨⟨hl',_⟩,⟨hr',_⟩⟩ := mem h'
+      have eql : l q = l b := by omega
+      have eqr : r q = r b := by omega
+      have e : q = b := inj (show (l q, r q) = (l b, r b) by rw [eql,eqr])
+      rw [e]
+  simpa only [card_product,card_univ,card_range,sq] using bound
+
+private theorem near_of_band {a b w : ℕ} (hw : 0 < w) (e : a / w = b / w) : Near w a b := by
+  have ha := Nat.mod_add_div a w
+  have hb := Nat.mod_add_div b w
+  rw [e] at ha
+  have := Nat.mod_lt a hw
+  have := Nat.mod_lt b hw
+  constructor <;> omega
+
+/-- A crossing estimate for a simple two-layer drawing in rank coordinates.
+`B` bands of width `w` suffice to contain all sums of the two ranks. -/
+theorem strip_bound {α : Type*} [Fintype α] (l r : α → ℕ)
+    (inj : Injective fun p => (l p, r p)) {B w : ℕ} (hw : 0 < w)
+    (fits : ∀ p, l p + r p < B * w) :
+    (Fintype.card α)^2 ≤ B * ((inversions l r).card + Fintype.card α * (2*w)^2) := by
+  let band (p : α) : Fin B := ⟨(l p+r p)/w, (Nat.div_lt_iff_lt_mul hw).2 (fits p)⟩
+  let N := univ.filter (fun z : α × α => Near w (l z.1) (l z.2) ∧ Near w (r z.1) (r z.2))
+  have sub : univ.filter (fun z : α × α => band z.1 = band z.2) ⊆ inversions l r ∪ N := by
+    rintro ⟨a,b⟩ h
+    by_cases hc : (a,b) ∈ inversions l r
+    · exact mem_union_left _ hc
+    · apply mem_union_right; apply mem_filter.mpr; refine ⟨mem_univ _, ?_⟩
+      have e := near_of_band hw (congrArg Fin.val (mem_filter.mp h).2)
+      change l a + r a < l b + r b + w ∧ l b + r b < l a + r a + w at e
+      simp only [mem_inversions] at hc
+      change (l a < l b+w ∧ l b < l a+w) ∧ (r a < r b+w ∧ r b < r a+w)
+      omega
+  have hc := (card_le_card sub).trans (card_union_le ..)
+  have base := collisions band
+  rw [Fintype.card_fin] at base
+  apply base.trans; apply Nat.mul_le_mul_left
+  convert! hc.trans (Nat.add_le_add_left (near_bound l r inj w) _) using 1
+  apply congrArg card; ext; simp
+
+/-! ## Few offsets in many directions -/
+section
 variable {k : Type*} [Field k] [LinearOrder k]
 
 /-- Intercept of the line of slope `d` through `p`. -/
@@ -199,47 +276,115 @@ theorem projection_bound (X : Finset (k × k)) (D : Finset k) {K C n : ℕ}
       _ ≤ K*(288*(C*n)^2) := Nat.mul_le_mul_left _ small
       _ = _ := by ring
     exact (Nat.le_of_mul_le_mul_right le hn).trans (Nat.mul_le_mul_right _ (Nat.le_add_left ..))
+end
 
-/-- Explicit real-constant bound as soon as the direction lower bound exceeds one.
-This is the `m = O(n)` consequence used in §1 of `label-audit-direction-exit.md`. -/
-theorem projection_bound_scaled (X : Finset (k × k)) (D : Finset k) {n : ℕ} {c C : ℝ}
-    (hc : 0 < c) (hC : 0 ≤ C) (large : 1 < c*n) (many : c*n ≤ (D.card : ℝ))
-    (cover : ∀ d ∈ D, ((X.image (offset d)).card : ℝ) ≤ C*n) :
-    (X.card : ℝ) ≤ max (72*C) (288*C^2/c)*n := by
-  have two : 2 ≤ D.card := by exact_mod_cast large.trans_le many
-  let h := ⌊C*n⌋₊
-  have bound : (h:ℝ) ≤ C*n := Nat.floor_le (mul_nonneg hC (Nat.cast_nonneg n))
-  rcases projection_dichotomy X D two (h := h) (fun d hd => Nat.le_floor (cover d hd)) with a | b
-  · have a' : (X.card:ℝ) ≤ 72*(h:ℝ) := by exact_mod_cast a
-    calc (X.card:ℝ) ≤ 72*h := a'
-         _ ≤ 72*(C*n) := by gcongr
-         _ = (72*C)*n := (mul_assoc ..).symm
-         _ ≤ _ := mul_le_mul_of_nonneg_right (le_max_left ..) (Nat.cast_nonneg _)
-  · have b' : (X.card:ℝ)*D.card ≤ 288*(h:ℝ)^2 := by exact_mod_cast b
-    apply le_trans _ (mul_le_mul_of_nonneg_right (le_max_right ..) (Nat.cast_nonneg _))
-    apply le_of_mul_le_mul_right (a := c*n) _ (zero_lt_one.trans large)
-    calc (X.card:ℝ)*(c*n) ≤ X.card*(D.card:ℝ) := mul_le_mul_of_nonneg_left many (Nat.cast_nonneg _)
-         _ ≤ 288*(h:ℝ)^2 := b'
-         _ ≤ 288*(C*n)^2 := by gcongr
-         _ = _ := by field_simp
+/-! ## A finite faithful slope-offset chart -/
+open Submodule
 
-/-- Real density constants, uniform in the crop, with no upper bound on
-`D.card`. In particular this applies to any subfield of `ℝ` as `k`. -/
-theorem projection_bound_real (c C : ℝ) (hc : 0 < c) :
-    ∃ A n₀ : ℕ, ∀ n ≥ n₀, ∀ (X : Finset (k × k)) (D : Finset k),
-      c*n ≤ (D.card : ℝ) → (∀ d ∈ D, ((X.image (offset d)).card : ℝ) ≤ C*n) → X.card ≤ A*n := by
-  obtain ⟨K,hK⟩ := exists_nat_gt (1/c)
-  obtain ⟨M,hM⟩ := exists_nat_gt C
-  have pos : 0 < K := Nat.cast_pos.mp ((one_div_pos.mpr hc).trans hK)
-  have lower : 1 ≤ (K:ℝ)*c := ((div_lt_iff₀ hc).mp hK).le
-  refine ⟨72*M + 288*K*M^2, 2*K, fun n hn X D many cover => projection_bound X D pos hn ?_ ?_⟩
-  · have e : (n:ℝ) ≤ K*(D.card:ℝ) := calc
-      (n:ℝ) = 1*n := (one_mul _).symm
-      _ ≤ (K*c)*n := mul_le_mul_of_nonneg_right lower (Nat.cast_nonneg _)
-      _ = K*(c*n) := mul_assoc ..
-      _ ≤ _ := mul_le_mul_of_nonneg_left many (Nat.cast_nonneg _)
-    exact_mod_cast e
-  · intro d hd
-    exact_mod_cast (cover d hd).trans (mul_le_mul_of_nonneg_right hM.le (Nat.cast_nonneg n))
+/-- Two scalar readings, in the same field as the original vector table. -/
+structure Chart (k V : Type*) [Field k] [AddCommGroup V] [Module k V] where
+  x : V →ₗ[k] k
+  y : V →ₗ[k] k
 
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+namespace Chart
+variable (L : Chart k V)
+
+def point : V →ₗ[k] k × k := L.x.prod L.y
+
+def slope (d : V) : k := L.y d / L.x d
+
+/-- The scalar offset is a linear map, also on point differences. -/
+def intercept (d : V) : V →ₗ[k] k := L.y - L.slope d • L.x
+
+theorem intercept_self {d : V} (h : L.x d ≠ 0) : L.intercept d d = 0 := by
+  change L.y d - (L.y d/L.x d)*L.x d = 0
+  rw [div_mul_cancel₀ _ h,sub_self]
+
+structure FaithfulOn (X D : Finset V) : Prop where
+  points : (X : Set V).InjOn L.point
+  nonvertical : ∀ d ∈ D, L.x d ≠ 0
+  slopes : ∀ d ∈ D, ∀ e ∈ D, L.slope d = L.slope e ↔ d ∈ span k {e}
+  offsets : ∀ d ∈ D, ∀ p ∈ X, ∀ q ∈ X, L.intercept d p = L.intercept d q ↔ p-q ∈ span k {d}
+end Chart
+
+private theorem avoid_zeros [Infinite k] (S : Finset V) :
+    ∃ f : V →ₗ[k] k, ∀ v ∈ S, v ≠ 0 → f v ≠ 0 := by
+  let A := S.filter (· ≠ 0)
+  obtain ⟨f,hf⟩ := Module.exists_dual_forall_apply_ne_zero (K := k)
+    (fun i : A => (i : V)) (fun i => (mem_filter.mp i.2).2)
+  exact ⟨f, fun v hv hn => hf ⟨v,mem_filter.mpr ⟨hv,hn⟩⟩⟩
+
+/-- A **single** linear chart works simultaneously for the finite point
+and direction lists. Proportional direction representatives are allowed;
+only the zero vector is excluded. Include any further finite differences
+whose values must remain distinct in `X` when choosing this chart. -/
+theorem exists_chart [Infinite k] (X D : Finset V) (nz : ∀ d ∈ D, d ≠ 0) :
+    ∃ L : Chart k V, L.FaithfulOn X D := by
+  let T := D ∪ (X ×ˢ X).image (fun p => p.1-p.2)
+  have dif {p q : V} (hp : p ∈ X) (hq : q ∈ X) : p-q ∈ T :=
+    mem_union_right _ (mem_image_of_mem _ (mk_mem_product hp hq))
+  obtain ⟨f,hf⟩ := avoid_zeros (k := k) T
+  have nv (d) (hd : d ∈ D) : f d ≠ 0 := hf d (mem_union_left _ hd) (nz d hd)
+  let transverse (z : V × V) := z.2 - (f z.2 / f z.1) • z.1
+  obtain ⟨g,hg⟩ := avoid_zeros (k := k) ((D ×ˢ T).image transverse)
+  let L : Chart k V := ⟨f,g⟩
+  have test {d v : V} (hd : d ∈ D) (hv : v ∈ T) : L.intercept d v = 0 ↔ v ∈ span k {d} := by
+    constructor
+    · intro h
+      have he : g (transverse (d,v)) = L.intercept d v := by
+        change g (v - (f v / f d) • d) = g v - (g d / f d)*f v
+        rw [map_sub,map_smul,smul_eq_mul]; ring
+      have z : transverse (d,v) = 0 := by
+        by_contra hn
+        exact hg _ (mem_image_of_mem _ (mk_mem_product hd hv)) hn (he.trans h)
+      exact mem_span_singleton.mpr ⟨_,(sub_eq_zero.mp z).symm⟩
+    · intro hm
+      obtain ⟨a,rfl⟩ := mem_span_singleton.mp hm
+      rw [map_smul,L.intercept_self (nv d hd),smul_zero]
+  refine ⟨L,⟨?_,nv,?_,?_⟩⟩
+  · intro p hp q hq eq
+    have e : f p = f q := congrArg Prod.fst eq
+    by_contra ne
+    exact hf _ (dif hp hq) (sub_ne_zero.mpr ne) (by rw [map_sub,e,sub_self])
+  · intro d hd e he
+    change g d/f d = g e/f e ↔ _
+    rw [div_eq_iff (nv d hd), ← sub_eq_zero]
+    exact test he (mem_union_left _ hd)
+  · intro d hd p hp q hq
+    rw [← sub_eq_zero, ← map_sub]
+    exact test hd (dif hp hq)
+
+/-- In a faithful chart the number of planar scalar offsets is **exactly**
+the number of original cosets of the direction, not just bounded by it. -/
+theorem Chart.FaithfulOn.offset_card [DecidableEq k] {L : Chart k V} {X D : Finset V}
+    (H : L.FaithfulOn X D) {d : V} (hd : d ∈ D) :
+    ((X.image L.point).image (offset (L.slope d))).card = (X.image (span k {d}).mkQ).card := by
+  let g := liftQSpanSingleton d (L.intercept d) (L.intercept_self (H.nonvertical d hd))
+  have eq : (X.image L.point).image (offset (L.slope d)) = (X.image (span k {d}).mkQ).image g := by
+    rw [image_image,image_image]; rfl
+  rw [eq]; apply card_image_of_injOn
+  intro a ha b hb he
+  obtain ⟨p,hp,rfl⟩ := mem_image.mp ha
+  obtain ⟨q,hq,rfl⟩ := mem_image.mp hb
+  exact (Submodule.Quotient.eq _).mpr ((H.offsets d hd p hp q hq).mp he)
+
+/-- Vector-space client: offsets may be counted directly in the quotient
+by each direction. No scalar extension, dimension bound, genericity
+hypothesis, or supply of nonvertical input vectors is needed. -/
+theorem projection_bound_quotients [LinearOrder k] [IsStrictOrderedRing k]
+    (X D : Finset V) {K C n : ℕ}
+    (nz : ∀ d ∈ D, d ≠ 0) (distinct : ∀ d ∈ D, ∀ e ∈ D, d ∈ span k {e} → d = e)
+    (hK : 0 < K) (large : 2*K ≤ n) (many : n ≤ K*D.card)
+    (cover : ∀ d ∈ D, (X.image (span k {d}).mkQ).card ≤ C*n) :
+    X.card ≤ (72*C + 288*K*C^2)*n := by
+  obtain ⟨L,H⟩ := exists_chart (k := k) X D nz
+  have sd : (D.image L.slope).card = D.card := card_image_of_injOn fun d hd e he eq =>
+    distinct d hd e he ((H.slopes d hd e he).mp eq)
+  have px : (X.image L.point).card = X.card := card_image_of_injOn H.points
+  rw [← px]
+  apply projection_bound _ (D.image L.slope) hK large (sd.symm ▸ many)
+  intro s hs
+  obtain ⟨d,hd,rfl⟩ := mem_image.mp hs
+  exact (H.offset_card hd).le.trans (cover d hd)
 end E101.Incid

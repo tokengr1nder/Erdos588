@@ -1,18 +1,16 @@
 module
 
-public import Submission.E101.Geometry.DenseAt
 public import Submission.E101.Geometry.Pencil
 public import Submission.E101.Geometry.Restart
 
-@[expose] public section
+@[expose] public noncomputable section
 
 /-! Data interface between the finite extremal problem and the plane process.
 No ambient coordinates or velocity gap are hypothesized in `DenseAt`. -/
 namespace E101
 open Finset
-noncomputable section
-
 namespace Restart
+
 /-- Finite bootstrapped source in common physical mesh units. -/
 structure Sample (gap c B : ℝ) where
   W : Type
@@ -49,5 +47,4 @@ theorem unbounded_samples_of_denseFailure (h : DenseFailure) :
   exact ⟨⟨_,_,L,frame (E i) Z o u hu,good⟩,hL⟩
 
 end Restart
-end
 end E101

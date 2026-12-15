@@ -1,18 +1,11 @@
 module
 
 public import Mathlib.Tactic
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Data.Finset.Sort
 public import Mathlib.Combinatorics.Enumerative.DoubleCounting
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Algebra.Order.Chebyshev
-public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
-public import Mathlib.Data.Nat.Choose.Bounds
 public import Mathlib.Data.Fin.Tuple.Sort
 
-@[expose] public section
+@[expose] public noncomputable section
 
 /-!
 # Quantile curves of a finite bank of affine wires
@@ -28,8 +21,6 @@ meeting time; it is nondecreasing in the slower rank and nonincreasing in the fa
 
 namespace E101
 
-noncomputable section
-
 namespace Quantile
 
 open Finset
@@ -39,8 +30,7 @@ variable {n : ℕ} {α β : Type*} [LinearOrder α]
 /-- The zero-based order statistic of a tuple, counting repetitions. -/
 def orderStat (f : Fin n → α) (k : Fin n) : α := f (Tuple.sort f k)
 
-theorem monotone_orderStat (f : Fin n → α) : Monotone (orderStat f) :=
-  Tuple.monotone_sort f
+theorem monotone_orderStat (f : Fin n → α) : Monotone (orderStat f) := Tuple.monotone_sort f
 
 private theorem card_filter_orderStat (f : Fin n → α) (p : α → Prop) [DecidablePred p] :
     (univ.filter fun i => p (orderStat f i)).card = (univ.filter fun i => p (f i)).card := by
@@ -96,12 +86,10 @@ theorem lipschitzWith_of_secant {f : ℝ → ℝ} {lo hi : ℝ}
   · exact bound hxy
   · simpa only [dist_comm (f x), dist_comm x] using bound hxy
 
-/-! ### Interpolation on a finite string of knots -/
-
+/-! ## Interpolation on a finite string of knots -/
 def ramp (z : ℝ) : ℝ := min 1 (max 0 z)
 
-private theorem ramp_of_nonpos {z : ℝ} (h : z ≤ 0) : ramp z = 0 := by
-  simp [ramp, max_eq_left h]
+private theorem ramp_of_nonpos {z : ℝ} (h : z ≤ 0) : ramp z = 0 := by simp [ramp, max_eq_left h]
 
 private theorem ramp_of_one_le {z : ℝ} (h : 1 ≤ z) : ramp z = 1 :=
   min_eq_left (h.trans (le_max_right _ _))
@@ -203,8 +191,7 @@ theorem interpolate_sub_bounds {v w : Fin (n + 1) → ℝ} {a b : ℝ}
   · linarith only [mul_le_mul_of_nonneg_left (h k.castSucc).2 hw,
       mul_le_mul_of_nonneg_left (h k.succ).2 hu.1]
 
-/-! ### Positive relative speed -/
-
+/-! ## Positive relative speed -/
 theorem strictMono_of_lower_secant {f : ℝ → ℝ} {d : ℝ} (hd : 0 < d)
     (h : ∀ ⦃s t⦄, s ≤ t → d * (t - s) ≤ f t - f s) : StrictMono f := by
   intro s t hst
@@ -250,14 +237,10 @@ def labelAt (t : ℝ) : Equiv.Perm (Fin (n + 1)) := Tuple.sort (fun i => P.heigh
 @[simp] theorem height_labelAt (t : ℝ) (k : Fin (n + 1)) :
     P.height (P.labelAt t k) t = P.Y k t := rfl
 
-theorem exists_height_eq_Y (k : Fin (n + 1)) (t : ℝ) : ∃ i, P.height i t = P.Y k t :=
-  ⟨P.labelAt t k, rfl⟩
-
 theorem exists_Y_eq_height (i : Fin (n + 1)) (t : ℝ) : ∃ k, P.Y k t = P.height i t :=
   ⟨(P.labelAt t).symm i, by rw [← P.height_labelAt, Equiv.apply_symm_apply]⟩
 
-theorem monotone_Y (t : ℝ) : Monotone (fun k => P.Y k t) :=
-  Quantile.monotone_orderStat _
+theorem monotone_Y (t : ℝ) : Monotone (fun k => P.Y k t) := Quantile.monotone_orderStat _
 
 /-- Number of labels strictly below `y` at time `t`. -/
 def countLT (t y : ℝ) : ℕ := (Finset.univ.filter fun i => P.height i t < y).card
@@ -294,17 +277,12 @@ theorem lipschitzWith_Y (k : Fin (n + 1)) : LipschitzWith (max ‖lo‖₊ ‖hi
 
 theorem continuous_Y (k : Fin (n + 1)) : Continuous (P.Y k) := (P.lipschitzWith_Y k).continuous
 
-/-! ### Real-rank quantiles -/
-
+/-! ## Real-rank quantiles -/
 /-- The quantile at real rank `x` and time `t`, clamped to the endpoint ranks off `[0,n]`. -/
 def realY (x t : ℝ) : ℝ := Quantile.interpolate (fun k => P.Y k t) x
 
 @[simp] theorem realY_natCast (k : Fin (n + 1)) (t : ℝ) : P.realY k.val t = P.Y k t :=
   Quantile.interpolate_natCast _ _
-
-theorem realY_add (k : Fin n) {u : ℝ} (hu : u ∈ Set.Icc 0 1) (t : ℝ) :
-    P.realY (k.val + u) t = (1 - u) * P.Y k.castSucc t + u * P.Y k.succ t :=
-  Quantile.interpolate_add _ _ hu
 
 theorem realY_of_nonpos {x : ℝ} (hx : x ≤ 0) (t : ℝ) : P.realY x t = P.Y 0 t :=
   Quantile.interpolate_of_nonpos _ hx
@@ -337,27 +315,23 @@ theorem realY_image_Icc {x y : ℝ} (hxy : x ≤ y) (t : ℝ) :
     (fun z => P.realY z t) '' Set.Icc x y = Set.Icc (P.realY x t) (P.realY y t) :=
   (P.continuous_realY_rank t).continuousOn.image_Icc_of_monotoneOn hxy ((P.monotone_realY t).monotoneOn _)
 
-/-! ### Meetings of two banks in strictly ordered slope intervals -/
-
+/-! ## Meetings of two banks in strictly ordered slope intervals -/
 variable {m : ℕ} {lo' hi' : ℝ} (Q : WireBank m lo' hi')
 
-/-- Secants of the relative height (second bank minus first bank). -/
+/-- Lower secant bound for the relative height of two ranks. -/
 theorem realY_diff_secant (x y : ℝ) {s t : ℝ} (hst : s ≤ t) :
-    (lo' - hi) * (t - s) ≤ (Q.realY y t - P.realY x t) - (Q.realY y s - P.realY x s) ∧
-    (Q.realY y t - P.realY x t) - (Q.realY y s - P.realY x s) ≤ (hi' - lo) * (t - s) := by
-  constructor
-  · linarith only [(Q.realY_secant y hst).1, (P.realY_secant x hst).2]
-  · linarith only [(Q.realY_secant y hst).2, (P.realY_secant x hst).1]
+    (lo' - hi) * (t - s) ≤ (Q.realY y t - P.realY x t) - (Q.realY y s - P.realY x s) := by
+  linarith only [(Q.realY_secant y hst).1, (P.realY_secant x hst).2]
 
 theorem strictMono_realY_diff (hgap : hi < lo') (x y : ℝ) :
     StrictMono (fun t => Q.realY y t - P.realY x t) :=
-  Quantile.strictMono_of_lower_secant (sub_pos.mpr hgap) (fun _ _ h => (P.realY_diff_secant Q x y h).1)
+  Quantile.strictMono_of_lower_secant (sub_pos.mpr hgap) (fun _ _ h => P.realY_diff_secant Q x y h)
 
 theorem existsUnique_realY_eq (hgap : hi < lo') (x y : ℝ) : ∃! t, P.realY x t = Q.realY y t := by
   have hc : Continuous (fun t => Q.realY y t - P.realY x t) :=
     (Q.continuous_realY_time y).sub (P.continuous_realY_time x)
   obtain ⟨t, ht, huniq⟩ := Quantile.existsUnique_eq_of_lower_secant hc (sub_pos.mpr hgap)
-    (fun _ _ h => (P.realY_diff_secant Q x y h).1) 0
+    (fun _ _ h => P.realY_diff_secant Q x y h) 0
   exact ⟨t, (sub_eq_zero.mp ht).symm, fun s hs => huniq s (sub_eq_zero.mpr hs.symm)⟩
 
 /-- The meeting time of slow rank `x` in `P` and fast rank `y` in `Q`. -/
@@ -395,7 +369,5 @@ theorem antitone_meetTime_right (hgap : hi < lo') (x : ℝ) : Antitone (P.meetTi
   exact (P.realY_meetTime Q hgap x y).trans_le (Q.monotone_realY _ hyy')
 
 end WireBank
-
-end
 
 end E101

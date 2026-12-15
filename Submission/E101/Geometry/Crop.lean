@@ -4,7 +4,7 @@ public import Submission.E101.Geometry.Basic
 public import Submission.E101.Sweep.Motion
 public import Submission.E101.Sweep.Epoch
 
-@[expose] public section
+@[expose] public noncomputable section
 
 /-!
 # Dense crops of selected fourfolds
@@ -22,22 +22,13 @@ ordered slots survive in the original chart.
 namespace E101.FourDiagram
 open Finset Sweep
 open scoped Classical
-noncomputable section
 
 variable {W R : Type*} [Fintype W] (D : FourDiagram W R)
 
 /-- Two distinct slots determine the actual sweep vertex of a named row. -/
 theorem pos_mem_vertices (r : R) : D.pos r ∈ vertices D.vel D.off := by
-  let x := D.slot r 0
-  let y := D.slot r 1
-  have hxy : x ≠ y := (D.slot r).injective.ne (by decide : (0 : Fin 4) ≠ 1)
-  have hx : D.vel x * (D.pos r).1 + D.off x = (D.pos r).2 := D.on_wire r 0
-  have hy : D.vel y * (D.pos r).1 + D.off y = (D.pos r).2 := D.on_wire r 1
-  have ht : (D.off y - D.off x) / (D.vel x - D.vel y) = (D.pos r).1 := by
-    apply (div_eq_iff (sub_ne_zero.mpr (D.vel_inj.ne hxy))).mpr
-    linear_combination hy - hx
-  have he : vertex D.vel D.off x y = D.pos r := by simp only [vertex, ht, hx]
-  exact he ▸ vertex_mem D.vel D.off hxy
+  rw [← D.vertex_pos r (by decide : (0 : Fin 4) ≠ 1)]
+  exact vertex_mem _ _ ((D.slot r).injective.ne (by decide))
 
 /-- The four named slots persist even at a vertex with further incident wires. -/
 theorem slots_subset_hit (r : R) : univ.map (D.slot r) ⊆ hit D.vel D.off (D.pos r) := by
@@ -74,15 +65,6 @@ theorem exists_dense_crop_of_rows (A : Finset R) {k : ℕ} (hk : ambientCap ≤ 
     exact mem_map.mpr ⟨j, mem_univ _, rfl⟩
   · simpa only [filter_map, card_map, Function.comp_def] using hcount
 
-/-- Finite-row form, with named cardinalities for both kinds of labels. -/
-theorem exists_dense_crop [Fintype R] {e n k : ℕ} (he : Fintype.card R = e)
-    (hn : Fintype.card W = n) (hk : ambientCap ≤ k) (hkn : k ≤ n) :
-    ∃ (b : Finset W) (s : Finset R), (∀ r ∈ s, ∀ j, D.slot r j ∈ b) ∧
-      b.card ≤ 5*k ∧ k^2 * e ≤ 9 * n^2 * s.card := by
-  subst e n
-  obtain ⟨b, s, _, hs, hb, hc⟩ := D.exists_dense_crop_of_rows univ hk hkn
-  exact ⟨b, s, hs, hb, by simpa only [card_univ] using hc⟩
-
 /-- At input density at least `δ > 0`, the retained population grows as `δ k²/9`
 while its density on the *actual cropped alphabet* is at least `δ/225`.
 This is the arity reduction for the two-bank cusp argument. -/
@@ -108,5 +90,4 @@ theorem exists_crop_at_density (A : Finset R) {k : ℕ} (hk : ambientCap ≤ k) 
        _ = δ * (k : ℝ)^2 / 9 := by ring
        _ ≤ _ := mass
 
-end
 end E101.FourDiagram

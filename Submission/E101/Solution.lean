@@ -1,7 +1,6 @@
 module
 
 public import Submission.E101.Model.Descent
-public import Submission.E101.Camera.ChartHandoff
 public import Submission.E101.Bridge.Direction
 
 @[expose] public section
@@ -18,7 +17,7 @@ namespace E101
 theorem not_denseFailure : ¬ DenseFailure := by
   intro bad
   obtain ⟨gap,hg,t,periods⟩ := Model.Descent.periods_of_denseFailure bad
-  obtain ⟨_,_,_,_,_,_,L,_⟩ := Camera.postCritical_chart t.D hg periods
+  obtain ⟨_,_,⟨L⟩⟩ := Camera.postCritical_chart t.D hg periods
   exact Bridge.Direction.no_public_camera L hg
 
 end E101

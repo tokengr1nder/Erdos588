@@ -1,7 +1,6 @@
 module
 
 public import Submission.E101.Additive.PivotTile
-public import Mathlib.LinearAlgebra.Matrix.Rank
 
 @[expose] public section
 
@@ -33,8 +32,6 @@ def Point.eval {R} [CommRing R] (p : Point R) : Expr → R
   | .neg x => -p.eval x | .add x y => p.eval x + p.eval y
   | .sub x y => p.eval x - p.eval y | .mul x y => p.eval x * p.eval y
 
-@[simp] theorem Point.ev_zero {R} [CommRing R] (p : Point R) : p.eval 0 = 0 := rfl
-@[simp] theorem Point.ev_one {R} [CommRing R] (p : Point R) : p.eval 1 = 1 := rfl
 @[simp] theorem Point.ev_neg {R} [CommRing R] (p : Point R) (x) : p.eval (-x) = -p.eval x := rfl
 @[simp] theorem Point.ev_add {R} [CommRing R] (p : Point R) (x y) : p.eval (x+y) = p.eval x+p.eval y := rfl
 @[simp] theorem Point.ev_sub {R} [CommRing R] (p : Point R) (x y) : p.eval (x-y) = p.eval x-p.eval y := rfl

@@ -1,7 +1,6 @@
 module
 
 public import Submission.E101.Additive.PivotRows
-public import Submission.E101.Additive.TerminalProfiles
 
 @[expose] public section
 
@@ -18,8 +17,6 @@ structure Regular (p : Point ℝ) : Prop where
   levels : ∀ r, Function.Injective fun j => p.eval (level r j)
   axisRank : 157 ≤ (matrix p axis).rank
   packetRank : ∀ r, 20 ≤ (matrix p (packet r)).rank
-
-@[simp] theorem eval_sum5 (p : Point ℝ) (v : Factor → Expr) : p.eval (sum5 v) = sum5 (p.eval ∘ v) := by simp [sum5]
 
 theorem tag_laws (p : Point ℝ) (b : Bool) (f : Factor) (e : Fin 3) :
     p.eval (tag (out b) f e).val = p.eval (tag A f e).val + p.eval (rho b)*p.eval (tag B f e).val ∧
@@ -50,5 +47,26 @@ theorem deriv_law (p : Point ℝ) (b : Bool) (i : Cell) :
   simp only [derivKey,y,level,levelAt,phi,sum5,Point.ev_mul,Point.ev_add,key_slot,
     (tag_laws p b _ _).2]
   change _ = _+_+_*((p.t+_)-p.t); ring
+
+/-! The five corner displacements in the physical drawing. -/
+
+/-- Cartesian displacements of one corner, before forming any packet key. -/
+def corner (z : ℝ) (f : Factor) (d : Fin 3) : ℝ × ℝ :=
+  if d=0 then (0,0) else match f.val with
+  | 0 => if d=1 then (-1,1) else (-z,1)
+  | 1 => if d=1 then (z,-z) else (z,-1)
+  | 2 => if d=1 then (z,0) else (0,1)
+  | _ => if d=1 then (1,0) else (0,1)
+
+theorem corner_tags (p : Point ℝ) (f : Factor) (d : Fin 3) :
+    (p.eval (tag A f d).val,p.eval (tag B f d).val) = corner p.z f d := by
+  fin_cases f <;> fin_cases d <;> rfl
+
+theorem physical_site (p : Point ℝ) (i : Cell) :
+    let c f := corner p.z f (digit (word i) f)
+    p.eval (x i) = p.s + ∑ f, (c f).1 * p.h f ∧ p.eval (y i) = p.t + ∑ f, (c f).2 * p.h f := by
+  intro c
+  simp [x,y,level,levelAt,sum5,phi,key_slot,Fin.sum_univ_succ,c,← corner_tags,Point.eval,start]
+  constructor <;> ring
 
 end E101.Terminal.Pivot

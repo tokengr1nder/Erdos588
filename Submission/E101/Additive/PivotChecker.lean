@@ -97,28 +97,37 @@ structure Cert (m n d : Nat) where
   lp : Fin d → UnitCode
   up : Fin d → UnitCode
 
-structure Valid {m n d} (a : Fin m → Fin n → Expr) (c : Cert m n d) : Prop where
-  product : ∀ i j, times (c.scale i) (spec (a (c.rows i) (c.cols j))) =
+variable {m n d : ℕ} (a : Fin m → Fin n → Expr) (c : Cert m n d)
+
+/-- The same two local checks certify both the large axis minor and all packet minors. -/
+abbrev entryOK (i j : Fin d) : Prop :=
+  times (c.scale i) (spec (a (c.rows i) (c.cols j))) =
     dot (fun k => coeff j (c.upper k)) (c.lower i)
-  lower : ∀ i j, i < j → coeff j (c.lower i) = []
-  upper : ∀ i j, j < i → coeff j (c.upper i) = []
-  lp : ∀ i, coeff i (c.lower i) = (c.lp i).poly ∧ (c.lp i).c ≠ 0
-  up : ∀ i, coeff i (c.upper i) = (c.up i).poly ∧ (c.up i).c ≠ 0
+
+abbrev diagonalOK (i : Fin d) : Prop :=
+  (∀ j, i < j → coeff j (c.lower i) = []) ∧
+  (∀ j, j < i → coeff j (c.upper i) = []) ∧
+  (coeff i (c.lower i) = (c.lp i).poly ∧ (c.lp i).c ≠ 0) ∧
+  (coeff i (c.upper i) = (c.up i).poly ∧ (c.up i).c ≠ 0)
+
+structure Valid : Prop where
+  product : ∀ i j, entryOK a c i j
+  diagonal : ∀ i, diagonalOK c i
 
 open Matrix in
 theorem Valid.det_ne {m n d} {a : Fin m → Fin n → Expr} {c : Cert m n d} (h : Valid a c)
     {z : ℝ} (hz : z ≠ 0) (h1 : z ≠ 1) : ((matrix (witness z) a).submatrix c.rows c.cols).det ≠ 0 := by
   let L : Matrix (Fin d) (Fin d) ℝ := fun i j => ev z (coeff j (c.lower i))
   let U : Matrix (Fin d) (Fin d) ℝ := fun i j => ev z (coeff j (c.upper i))
-  have htL : L.IsLowerTriangular := fun {i j} hlt => by change ev z _ = 0; rw [h.lower i j hlt]; rfl
-  have htU : U.IsUpperTriangular := fun {i j} hlt => by change ev z _ = 0; rw [h.upper i j hlt]; rfl
+  have htL : L.IsLowerTriangular := fun {i j} hlt => by change ev z _ = 0; rw [(h.diagonal i).1 j hlt]; rfl
+  have htU : U.IsUpperTriangular := fun {i j} hlt => by change ev z _ = 0; rw [(h.diagonal i).2.1 j hlt]; rfl
   have hnL : L.det ≠ 0 := by
     rw [det_of_isLowerTriangular _ htL]; apply Finset.prod_ne_zero_iff.mpr; intro i _
-    change ev z _ ≠ 0; rw [(h.lp i).1]; exact (c.lp i).nonzero hz h1 (h.lp i).2
+    change ev z _ ≠ 0; rw [(h.diagonal i).2.2.1.1]; exact (c.lp i).nonzero hz h1 (h.diagonal i).2.2.1.2
   have hnU : U.det ≠ 0 := by
     rw [det_of_isUpperTriangular htU]; apply Finset.prod_ne_zero_iff.mpr; intro i _
-    change ev z _ ≠ 0; rw [(h.up i).1]; exact (c.up i).nonzero hz h1 (h.up i).2
-  have eqn : diagonal (fun i => ev z (c.scale i)) * (matrix (witness z) a).submatrix c.rows c.cols = L*U := by
+    change ev z _ ≠ 0; rw [(h.diagonal i).2.2.2.1]; exact (c.up i).nonzero hz h1 (h.diagonal i).2.2.2.2
+  have eqn : Matrix.diagonal (fun i => ev z (c.scale i)) * (matrix (witness z) a).submatrix c.rows c.cols = L*U := by
     ext i j; rw [diagonal_mul, Matrix.mul_apply]; simpa only [submatrix_apply,matrix,mul_apply,L,U,ev_dot,ev_times,spec_sound] using congrArg (ev z) (h.product i j)
   have H := congrArg Matrix.det eqn
   rw [det_mul,det_mul] at H

@@ -9,7 +9,7 @@ The bound applies for each fixed $k$. There is no explicit rate here.
 
 * [Challenge.lean](Challenge.lean) states the problem for Comparator. It contains one deliberate statement placeholder and is independent of the solution.
 * [Official.lean](Submission/E101/Official.lean) proves `Erdos588.erdos_588`. The [Euclidean definitions](Submission/E101/OfficialDefs.lean) and theorem signature are extracted from [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/e028240a61822d970c933f4656f51da025cf200b/FormalConjectures/ErdosProblems/588.lean#L52-L69) at the pinned revision. Catalogue attributes and unrelated declarations are omitted.
-* [OfficialBridge.lean](Submission/E101/OfficialBridge.lean) proves that the official extremal function coincides for all $k,n$ with the function [defined on finite sets of ordered pairs](Erdos588.lean). The coordinate equivalence preserves collinearity, pair spans and incidences. The cap of $k$ on the number of collinear points makes “at least $k$” equivalent to “exactly $k$”.
+* [From588.lean](Submission/E101/From588.lean) constructs the wire diagram directly from a finite subset of the Euclidean plane. Under the collinearity bound, every line with at least $k$ points contains exactly $k$.
 
 ## Argument
 
@@ -17,12 +17,14 @@ This proof extends [Epoch Research’s Lean proof of Erdős 101](https://github.
 
 1. [Cap](Submission/E101/Cap.lean) selects a single counterexample parameter $K$ if the theorem fails. The same $K$ works for arbitrarily large configurations of positive quadratic density.
 2. [From588](Submission/E101/From588.lean) applies a shear to give the points distinct first coordinates. Each point $(v,h)$ after this shear gives the wire $y=vt+h$. Every rich line gives a distinct intersection. We mark four wires there while retaining the upper bound $K$ on **all** concurrent wires.
-3. [The sweep](Submission/E101/Sweep/Phase.lean) weights a crossing of $m$ wires by $m$. Over all shifts it crosses a band boundary at most $m-1$ times. The cost $m(m-1)$ counts ordered pairs, and each pair occurs at just one crossing. This controls boundary losses even when $K$ is large. Later rank estimates may depend on $K$.
-4. [The diagram exclusion](Submission/E101/Solution.lean) derives algebraic periods and a projective chart. Its two geometric cases would each produce dense additive tables. [The final obstruction](Submission/E101/Additive/PacketObstruction.lean) avoids at most $3K$ choices of the last step for each start and earlier step. This forces the required point off a specified line in the actual redrawing. The construction keeps the original four marked positions and uses the same finite polynomial identities.
+3. [The sweep](Submission/E101/Sweep/Epoch.lean) weights a crossing of $m$ wires by $m$. Over all shifts it crosses a band boundary at most $m-1$ times. The cost $m(m-1)$ counts ordered pairs, and each pair occurs at just one crossing. This controls boundary losses even when $K$ is large. Later rank estimates may depend on $K$.
+4. [The diagram exclusion](Submission/E101/Solution.lean) derives algebraic periods and a projective chart. Its two geometric cases would each produce dense additive tables. [The final obstruction](Submission/E101/Additive/Packet.lean) avoids at most $3K$ choices of the last step for each start and earlier step. This forces the required point off a specified line in the actual redrawing. The construction keeps the original four marked positions and uses the same finite polynomial identities.
 
-## Changes for the registry toolchain
+## Proof size
 
-The generalization was first checked with Lean 4.33.1. This version uses Lean 4.35.0-rc2, explicit module imports and public definitions. Some intermediate lemmas now take s-finiteness hypotheses on measures. For example, [the comparison argument](Submission/E101/Model/CompareKernel.lean) computes the mass of a product directly. Its application in [Refit](Submission/E101/Model/Refit.lean) uses a Markov kernel, so the required measures are already s-finite. The theorem on the number of lines has no additional hypotheses.
+The proof now spans **38,891 lines in 90 Lean modules**, down from 63,904 lines in 538 modules at [the original release](https://github.com/tokengr1nder/Erdos588/tree/aebd8ab627eee5789942ed4939baf9f8d441126b). This saves 25,013 lines (39.1%). Counting only lines containing Lean code, the total fell from 47,027 to 29,961. These counts cover the full import closure of the theorem within this repository, including the certificate generator and data. They exclude Mathlib and the independent challenge.
+
+The shorter proof shares [one growth estimate](Submission/E101/Geometry/RankLocal.lean) across four orientations and [one submodule argument](Submission/E101/Analysis/FitLaw.lean) across constant and polynomial readings. A [common approximation lemma](Submission/E101/Stationary/Stable.lean) handles both fixed and varying marginals. The theorem signature and Euclidean definitions are unchanged.
 
 ## Checking the proof
 
