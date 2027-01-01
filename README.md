@@ -1,5 +1,7 @@
 # Erdős problem 588 in Lean
 
+[Palomar entry](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000143) · [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/588.lean) · [Erdős problem 588](https://www.erdosproblems.com/588)
+
 **Solved.** This is a complete Lean proof of [Erdős problem 588](https://www.erdosproblems.com/588).
 
 Fix an integer $k\geq 4$. Among all sets of $n$ points in the real Euclidean plane with no $k+1$ collinear, let $f_k(n)$ be the maximum number of lines containing exactly $k$ of those points. Then
