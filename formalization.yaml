@@ -14,7 +14,7 @@ project:
     - Tokengrinder
   responsible_maintainers:
     - Tokengrinder
-  license: Apache-2.0
+  license: GPL-3.0
 
 sources:
   - title: "Erdős Problems, problem 588"

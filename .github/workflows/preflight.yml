@@ -1,3 +1,5 @@
+# Copyright 2026 Tokengrinder.
+# SPDX-License-Identifier: GPL-3.0-only
 name: Palomar full preflight
 on:
   workflow_dispatch:

@@ -15,6 +15,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -/
 
+/-
+The Apache notice above covers the Formal Conjectures statement and definitions.
+Original contributions are licensed under the GNU General Public License, version 3.
+Copyright 2026 Tokengrinder.
+SPDX-License-Identifier: GPL-3.0-only
+-/
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs

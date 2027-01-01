@@ -1,3 +1,7 @@
+/-
+Copyright 2026 Tokengrinder.
+SPDX-License-Identifier: GPL-3.0-only
+-/
 module
 
 public import Submission.E101.OfficialDefs

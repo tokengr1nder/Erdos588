@@ -1,3 +1,9 @@
+/-
+Material from Epoch Research’s Erdős 101 proof is licensed under CC BY 4.0 (see README.md).
+Original contributions are licensed under the GNU General Public License, version 3.
+Copyright 2026 Tokengrinder.
+SPDX-License-Identifier: GPL-3.0-only
+-/
 module
 
 public import Mathlib.Algebra.Order.Chebyshev

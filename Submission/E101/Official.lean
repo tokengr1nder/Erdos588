@@ -14,6 +14,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -/
 
+/-
+The Apache notice above covers the Formal Conjectures statement.
+The proof and other original contributions are licensed under the GNU General Public License, version 3.
+Copyright 2026 Tokengrinder.
+SPDX-License-Identifier: GPL-3.0-only
+-/
 module
 
 public import Submission.E101.From588
