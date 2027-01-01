@@ -1,11 +1,11 @@
 # Erdős problem 588 in Lean
 
+**Solved.** This is a complete Lean proof of [Erdős problem 588](https://www.erdosproblems.com/588).
+
 Fix an integer $k\geq 4$. Among all sets of $n$ points in the real Euclidean plane with no $k+1$ collinear, let $f_k(n)$ be the maximum number of lines containing exactly $k$ of those points. Then
 $$
 f_k(n)=o(n^2)\quad(n\to\infty).
 $$
-
-The bound applies for each fixed $k$. There is no explicit rate here.
 
 * [Challenge.lean](Challenge.lean) states the problem for Comparator. It contains one deliberate statement placeholder and is independent of the solution.
 * [Official.lean](Submission/E101/Official.lean) proves `Erdos588.erdos_588`. The [Euclidean definitions](Submission/E101/OfficialDefs.lean) and theorem signature are extracted from [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/e028240a61822d970c933f4656f51da025cf200b/FormalConjectures/ErdosProblems/588.lean#L52-L69) at the pinned revision. Catalogue attributes and unrelated declarations are omitted.
